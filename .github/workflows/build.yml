@@ -14,13 +14,27 @@ jobs:
       contents: read
 
     steps:
-      - name: Checkout (with the api submodule)
+      - name: Checkout
         uses: actions/checkout@v4
         with:
           submodules: recursive
           fetch-depth: 0
 
+      - name: Locate the project folder
+        id: proj
+        run: |
+          F=$(find . -maxdepth 3 -name settings.gradle -not -path '*/api/*' | head -n 1)
+          if [ -z "$F" ]; then
+            echo "::error::settings.gradle not found. Files in the repo:"
+            find . -maxdepth 2 -not -path './.git/*' | head -50
+            exit 1
+          fi
+          D=$(dirname "$F")
+          echo "Project folder: $D"
+          echo "dir=$D" >> "$GITHUB_OUTPUT"
+
       - name: Fetch the api module if the submodule is missing
+        working-directory: ${{ steps.proj.outputs.dir }}
         run: |
           if [ -z "$(ls -A api 2>/dev/null)" ]; then
             rm -rf api
@@ -34,20 +48,23 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Setup Gradle
+      - name: Setup Gradle 8.14
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14'
 
       - name: Accept Android SDK licenses
         run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
 
       - name: Build debug APK
-        run: ./gradlew :manager:assembleDebug --stacktrace
+        working-directory: ${{ steps.proj.outputs.dir }}
+        run: gradle :manager:assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Clavzuku-debug-apk
-          path: manager/build/outputs/apk/debug/*.apk
+          path: ${{ steps.proj.outputs.dir }}/manager/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
       - name: Upload build report on failure
@@ -56,5 +73,5 @@ jobs:
         with:
           name: build-reports
           path: |
-            **/build/reports/**
+            ${{ steps.proj.outputs.dir }}/**/build/reports/**
           if-no-files-found: ignore
