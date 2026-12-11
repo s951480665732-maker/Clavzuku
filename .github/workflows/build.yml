@@ -20,12 +20,13 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
-      - name: Check the api submodule is present
+      - name: Fetch the api module if the submodule is missing
         run: |
           if [ -z "$(ls -A api 2>/dev/null)" ]; then
-            echo "::error::The 'api' folder is empty. Add the submodule: git submodule add -b master https://github.com/thedjchi/Shizuku-API api"
-            exit 1
+            rm -rf api
+            git clone --depth 1 -b master https://github.com/thedjchi/Shizuku-API api
           fi
+          ls api | head
 
       - name: Setup Java
         uses: actions/setup-java@v4
