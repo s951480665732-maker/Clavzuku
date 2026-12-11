@@ -1,0 +1,59 @@
+name: Clavzuku debug APK
+
+# Builds an installable debug APK on every push / pull request and on demand.
+# Download it from the run page: Actions -> the run -> Artifacts.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout (with the api submodule)
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Check the api submodule is present
+        run: |
+          if [ -z "$(ls -A api 2>/dev/null)" ]; then
+            echo "::error::The 'api' folder is empty. Add the submodule: git submodule add -b master https://github.com/thedjchi/Shizuku-API api"
+            exit 1
+          fi
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Accept Android SDK licenses
+        run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
+
+      - name: Build debug APK
+        run: ./gradlew :manager:assembleDebug --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Clavzuku-debug-apk
+          path: manager/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: Upload build report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-reports
+          path: |
+            **/build/reports/**
+          if-no-files-found: ignore
