@@ -31,7 +31,7 @@ jobs:
           text = path.read_text()
           marker = '        libs {\n'
           additions = (
-              '            plugin("android-library").to("com.android.library").version("8.11.1")\n'
+              '            plugin("android-library", "com.android.library").version("8.11.1")\n'
               '            library("androidx-annotation", "androidx.annotation", "annotation").version("1.10.0")\n'
               '            library("androidx-core", "androidx.core", "core").version("1.18.0")\n'
           )
