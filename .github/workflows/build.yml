@@ -20,6 +20,11 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
+      - name: Extract the project archive
+        run: |
+          unzip -q Clavzuku-fork.zip -d .
+          test -f Shizuku-master/settings.gradle
+
       - name: Locate the project folder
         id: proj
         run: |
